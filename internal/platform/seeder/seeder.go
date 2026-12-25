@@ -2,19 +2,28 @@ package seeder
 
 import (
 	"errors"
+	"fmt"
 	"github.com/adty404/kredit-plus/internal/domain"
 	"gorm.io/gorm"
 	"log"
+	"os"
 	"time"
 )
 
-// Run menjalankan semua seeder untuk mengisi data awal.
-func Run(db *gorm.DB) {
+const minAdminPasswordLength = 12
+
+// Run menyiapkan akun admin. Konsumen contoh hanya dibuat kalau withDemo true,
+// karena password-nya tertulis di kode ini.
+func Run(db *gorm.DB, withDemo bool) {
 	log.Println("Running database seeder...")
 
 	// Jalankan seeder untuk admin user
 	if err := createAdminUser(db); err != nil {
 		log.Fatalf("Failed to seed admin user: %v", err)
+	}
+	if !withDemo {
+		log.Println("Seeder finished successfully.")
+		return
 	}
 
 	// Jalankan seeder untuk konsumen Budi (user dan data consumer)
@@ -30,30 +39,32 @@ func Run(db *gorm.DB) {
 	log.Println("Seeder finished successfully.")
 }
 
+// createAdminUser membuat akun admin dengan password dari SEED_ADMIN_PASSWORD.
+// Kalau akunnya sudah ada, password dan role-nya diatur ulang.
 func createAdminUser(db *gorm.DB) error {
-	adminEmail := "admin@kreditplus.com"
-	var existingUser domain.User
-	err := db.Where("email = ?", adminEmail).First(&existingUser).Error
-	if err == nil {
-		log.Printf("Admin user with email '%s' already exists. Skipping.\n", adminEmail)
-		return nil
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return err
+	password := os.Getenv("SEED_ADMIN_PASSWORD")
+	if len(password) < minAdminPasswordLength {
+		return fmt.Errorf("SEED_ADMIN_PASSWORD must be set to at least %d characters", minAdminPasswordLength)
 	}
 
-	adminUser := &domain.User{
-		FullName: "Admin Kredit Plus",
-		Email:    adminEmail,
-		Role:     "admin",
-	}
-	if err := adminUser.HashPassword("password123"); err != nil {
+	adminEmail := "admin@kreditplus.com"
+	var adminUser domain.User
+	err := db.Where("email = ?", adminEmail).First(&adminUser).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
-	if err := db.Create(adminUser).Error; err != nil {
+	if err != nil {
+		adminUser = domain.User{FullName: "Admin Kredit Plus", Email: adminEmail}
+	}
+
+	adminUser.Role = "admin"
+	if err := adminUser.HashPassword(password); err != nil {
 		return err
 	}
-	log.Printf("Successfully seeded admin user with email '%s'\n", adminEmail)
+	if err := db.Save(&adminUser).Error; err != nil {
+		return err
+	}
+	log.Printf("Admin user with email '%s' is ready.\n", adminEmail)
 	return nil
 }
 

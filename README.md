@@ -86,7 +86,8 @@ Menjalankan proyek ini sangat mudah karena sudah sepenuhnya di-containerize.
     SERVE_PORT=8080
 
     # Konfigurasi JWT
-    JWT_SECRET=kunci_rahasia_yang_sangat_aman
+    # Isi dengan hasil: openssl rand -hex 32
+    JWT_SECRET=
     ```
 
 3.  **Build dan Jalankan Container**
@@ -103,10 +104,13 @@ Menjalankan proyek ini sangat mudah karena sudah sepenuhnya di-containerize.
         ```bash
         docker-compose exec app migrate -database "postgres://postgres:root@db:5432/kredit_plus?sslmode=disable" -path migrations up
         ```
-    * **Untuk mengisi data awal (admin, konsumen Budi & Annisa):**
+    * **Untuk membuat akun admin (`admin@kreditplus.com`) atau mengatur ulang password-nya:**
         ```bash
-        docker-compose exec app ./kredit-app --seed
+        docker-compose exec -e SEED_ADMIN_PASSWORD='<password admin, minimal 12 karakter>' app ./kredit-app --seed
         ```
+        Ganti `--seed` dengan `--seed-demo` untuk sekaligus mengisi konsumen contoh (Budi & Annisa). Hanya untuk uji lokal, jangan di server.
+
+        Di server tanpa Docker: `SEED_ADMIN_PASSWORD='...' ./kredit-app --seed` dari folder aplikasi.
 
 Aplikasi Anda sekarang sudah sepenuhnya siap digunakan!
 
@@ -128,14 +132,14 @@ Semua perintah ini dijalankan dari terminal di root folder proyek Anda.
 Berikut adalah daftar endpoint API yang tersedia:
 
 ### Otentikasi
-* `POST /api/v1/auth/register`
+* `POST /api/v1/auth/register` (Selalu membuat akun `consumer`)
 * `POST /api/v1/auth/login`
 
 ### Konsumen
 * `POST /api/v1/consumers` (Memerlukan otorisasi admin)
 * `GET /api/v1/consumers` (Memerlukan otorisasi admin)
 * `GET /api/v1/consumers/:id` (Memerlukan autentikasi)
-* `PUT /api/v1/consumers/:id` (Memerlukan autentikasi)
+* `PUT /api/v1/consumers/:id` (Memerlukan autentikasi, `overall_credit_limit` hanya untuk admin)
 * `DELETE /api/v1/consumers/:id` (Memerlukan otorisasi admin)
 
 ### Limit Kredit

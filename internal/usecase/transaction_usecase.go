@@ -63,6 +63,11 @@ func (uc *transactionUsecase) CreateTransaction(consumerID uint, input CreateTra
 			// 2. Kalkulasi Pokok Pembiayaan
 			pokokPembiayaan := input.Otr - input.UangMuka + input.AdminFee
 
+			// Pokok negatif akan mengurangi total pinjaman aktif dan melonggarkan plafon
+			if pokokPembiayaan <= 0 {
+				return fmt.Errorf("uang_muka must be less than otr plus admin_fee")
+			}
+
 			// 3. Validasi: Cek apakah pokok pembiayaan melebihi limit produk tenor
 			if pokokPembiayaan > creditLimit.CreditLimit {
 				return fmt.Errorf(
@@ -79,7 +84,7 @@ func (uc *transactionUsecase) CreateTransaction(consumerID uint, input CreateTra
 			}
 			var totalPinjamanAktif float64
 			for _, trans := range activeTransactions {
-				totalPinjamanAktif += trans.PokokPembiayaanAwal
+				totalPinjamanAktif += max(trans.PokokPembiayaanAwal, 0)
 			}
 			sisaPlafon := consumer.OverallCreditLimit - totalPinjamanAktif
 			if pokokPembiayaan > sisaPlafon {

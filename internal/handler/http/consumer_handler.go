@@ -142,6 +142,12 @@ func (h *ConsumerHandler) UpdateConsumer(c *gin.Context) {
 		return
 	}
 
+	// Plafon kredit hanya boleh diatur oleh admin
+	if loggedInUserRole != "admin" && input.OverallCreditLimit != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Only admin can change overall_credit_limit"})
+		return
+	}
+
 	// Update Consumer
 	consumer, err := h.consumerUsecase.UpdateConsumer(uint(id), input)
 	if err != nil {

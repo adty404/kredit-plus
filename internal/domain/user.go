@@ -10,7 +10,7 @@ type User struct {
 	ID        uint   `gorm:"primarykey"`
 	FullName  string `gorm:"type:varchar(255);not null"`
 	Email     string `gorm:"type:varchar(100);unique;not null"`
-	Password  string `gorm:"not null"`
+	Password  string `gorm:"not null" json:"-"`
 	Role      string `gorm:"type:varchar(50);not null"`
 	CreatedAt time.Time
 	UpdatedAt time.Time
