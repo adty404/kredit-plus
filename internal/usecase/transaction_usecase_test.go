@@ -90,7 +90,8 @@ func TestCreateTransaction_ExceedsOverallLimit(t *testing.T) {
 
 	consumer := &domain.Consumer{ID: consumerID, OverallCreditLimit: 10000000}
 	creditLimit := &domain.ConsumerCreditLimit{ID: 10, ConsumerID: consumerID, CreditLimit: 8000000}
-	activeTransactions := []*domain.Transaction{{PokokPembiayaanAwal: 6000000}}
+	// Kontrak lama dengan pokok negatif tidak boleh melonggarkan plafon
+	activeTransactions := []*domain.Transaction{{PokokPembiayaanAwal: 6000000}, {PokokPembiayaanAwal: -900000000}}
 
 	// Tentukan ekspektasi SQL (gagal, jadi akan di-rollback)
 	mockSQL.ExpectBegin()
@@ -145,4 +146,28 @@ func TestCreateTransaction_ExceedsTenorLimit(t *testing.T) {
 	assert.NoError(t, mockSQL.ExpectationsWereMet())
 	mockConsumerRepo.AssertExpectations(t)
 	mockLimitRepo.AssertExpectations(t)
+}
+
+func TestCreateTransaction_RejectsNonPositivePrincipal(t *testing.T) {
+	for name, uangMuka := range map[string]float64{"nol": 100, "negatif": 1000000000} {
+		t.Run(name, func(t *testing.T) {
+			gormDB, mockSQL, mockConsumerRepo, mockLimitRepo, mockTransactionRepo := setupMocksAndDb(t)
+			usecase := NewTransactionUsecase(gormDB, mockTransactionRepo, mockConsumerRepo, mockLimitRepo)
+
+			consumerID := uint(1)
+			input := CreateTransactionInput{TenorMonths: 3, Otr: 100, UangMuka: uangMuka}
+			mockSQL.ExpectBegin()
+			mockSQL.ExpectRollback()
+			mockConsumerRepo.On("FindByIDForUpdate", consumerID).Return(&domain.Consumer{ID: consumerID}, nil).Once()
+			mockLimitRepo.On("FindByConsumerAndTenor", consumerID, input.TenorMonths).
+				Return(&domain.ConsumerCreditLimit{ID: 10, ConsumerID: consumerID}, nil).Once()
+
+			transaction, err := usecase.CreateTransaction(consumerID, input)
+
+			assert.ErrorContains(t, err, "uang_muka must be less than")
+			assert.Nil(t, transaction)
+			assert.NoError(t, mockSQL.ExpectationsWereMet())
+			mockTransactionRepo.AssertExpectations(t)
+		})
+	}
 }

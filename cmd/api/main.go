@@ -17,7 +17,8 @@ import (
 
 func main() {
 	// 1. Tambahkan flag untuk menjalankan seeder
-	runSeeder := flag.Bool("seed", false, "Run the database seeder to populate initial data")
+	runSeeder := flag.Bool("seed", false, "Create the admin user, or reset its password, from SEED_ADMIN_PASSWORD")
+	seedDemo := flag.Bool("seed-demo", false, "Same as --seed, plus demo consumers for local testing only")
 	flag.Parse()
 
 	// 2. Coba memuat file .env
@@ -37,8 +38,8 @@ func main() {
 	}
 
 	// 5. Cek apakah seeder harus dijalankan
-	if *runSeeder {
-		seeder.Run(db)
+	if *runSeeder || *seedDemo {
+		seeder.Run(db, *seedDemo)
 		log.Println("Seeder has been run. Exiting.")
 		return
 	}

@@ -22,8 +22,9 @@ run:
 
 run-seed:
 	@echo "Running the application with seed data..."
-	@go run $(MAIN_FILE) --seed
-# docker-compose exec app ./kredit-app --seed
+	@go run $(MAIN_FILE) --seed-demo
+# Memerlukan SEED_ADMIN_PASSWORD (minimal 12 karakter)
+# docker-compose exec -e SEED_ADMIN_PASSWORD=... app ./kredit-app --seed-demo
 
 # Build aplikasi
 build:

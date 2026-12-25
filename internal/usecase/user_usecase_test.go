@@ -21,7 +21,6 @@ func TestRegisterUser_Success(t *testing.T) {
 		FullName: "Test User",
 		Email:    "test@example.com",
 		Password: "password123",
-		Role:     "consumer",
 	}
 
 	// Tentukan ekspektasi mock
@@ -36,6 +35,7 @@ func TestRegisterUser_Success(t *testing.T) {
 	assert.NotNil(t, user)
 	assert.Equal(t, input.Email, user.Email)
 	assert.Equal(t, input.FullName, user.FullName)
+	assert.Equal(t, "consumer", user.Role)
 	assert.Empty(t, user.Password, "Password should be empty in the response") // Pastikan hash tidak dikembalikan
 	mockRepo.AssertExpectations(t)
 }

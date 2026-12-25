@@ -32,7 +32,7 @@ func (uc *userUsecase) RegisterUser(input RegisterUserInput) (*domain.User, erro
 	newUser := &domain.User{
 		FullName: input.FullName,
 		Email:    input.Email,
-		Role:     input.Role,
+		Role:     "consumer", // Admin hanya dibuat lewat seeder, tidak pernah dari input publik
 	}
 
 	// Hash password sebelum disimpan
