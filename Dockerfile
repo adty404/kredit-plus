@@ -1,5 +1,5 @@
 # --- Tahap 1: Build Stage ---
-FROM golang:1.23-alpine AS builder
+FROM golang:1.26.12-alpine AS builder
 
 # Instal dependensi yang dibutuhkan: git untuk go mod, tzdata, dan wget untuk mengunduh migrate
 RUN apk add --no-cache git tzdata wget
